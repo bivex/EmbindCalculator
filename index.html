@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Calculator в WebAssembly</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card h3 {
+            color: #00d9ff;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+        .result {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        .result-label {
+            color: #00ff88;
+            font-size: 0.8rem;
+        }
+        #output {
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            border: 1px solid rgba(0,217,255,0.3);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .section-title {
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        .value {
+            color: #ffeb3b;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+            color: #00d9ff;
+        }
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0,217,255,0.3);
+            border-top-color: #00d9ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 C++ Calculator WebAssembly</h1>
+        <p class="subtitle">Высокопроизводительные вычисления на C++ через Emscripten + Embind</p>
+
+        <div id="loading" class="loading">
+            Загрузка WebAssembly модуля...<span class="spinner"></span>
+        </div>
+
+        <div id="content" style="display: none;">
+            <div class="grid">
+                <!-- Базовые операции -->
+                <div class="card">
+                    <h3>➕ Базовые операции</h3>
+                    <div class="result"><span class="result-label">25 + 17 =</span> <span class="value" id="add"></span></div>
+                    <div class="result"><span class="result-label">100 - 37 =</span> <span class="value" id="sub"></span></div>
+                    <div class="result"><span class="result-label">8 × 12 =</span> <span class="value" id="mul"></span></div>
+                    <div class="result"><span class="result-label">144 ÷ 12 =</span> <span class="value" id="div"></span></div>
+                </div>
+
+                <!-- Степень и корень -->
+                <div class="card">
+                    <h3>📐 Степень и корень</h3>
+                    <div class="result"><span class="result-label">2^10 =</span> <span class="value" id="pow"></span></div>
+                    <div class="result"><span class="result-label">√144 =</span> <span class="value" id="sqrt"></span></div>
+                    <div class="result"><span class="result-label">5^2.5 =</span> <span class="value" id="pow2"></span></div>
+                </div>
+
+                <!-- Тригонометрия -->
+                <div class="card">
+                    <h3>📊 Тригонометрия (радианы)</h3>
+                    <div class="result"><span class="result-label">sin(π/2) =</span> <span class="value" id="sin"></span></div>
+                    <div class="result"><span class="result-label">cos(0) =</span> <span class="value" id="cos"></span></div>
+                    <div class="result"><span class="result-label">tan(π/4) =</span> <span class="value" id="tan"></span></div>
+                </div>
+
+                <!-- Специальные функции -->
+                <div class="card">
+                    <h3>🔢 Специальные функции</h3>
+                    <div class="result"><span class="result-label">5! =</span> <span class="value" id="fact"></span></div>
+                    <div class="result"><span class="result-label">Fibonacci(15) =</span> <span class="value" id="fib"></span></div>
+                    <div class="result"><span class="result-label">Fibonacci(20) =</span> <span class="value" id="fib20"></span></div>
+                </div>
+
+                <!-- Память -->
+                <div class="card">
+                    <h3>💾 Память калькулятора</h3>
+                    <div class="result"><span class="result-label">Store: 42.5</span></div>
+                    <div class="result"><span class="result-label">Add: 7.5</span></div>
+                    <div class="result"><span class="result-label">Recall =</span> <span class="value" id="mem"></span></div>
+                </div>
+
+                <!-- Приветствие -->
+                <div class="card">
+                    <h3>👋 Из C++ с любовью</h3>
+                    <div class="result" id="greet" style="font-size: 1rem; color: #00ff88;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">📜 История вычислений</div>
+                <pre id="output"></pre>
+            </div>
+
+            <div class="card">
+                <div class="section-title">ℹ️ Информация о калькуляторе</div>
+                <pre id="info" style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; font-family: monospace;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="calculator.js"></script>
+    <script>
+        // Ждём полной инициализации WebAssembly модуля
+        Module.onRuntimeInitialized = function() {
+            const calc = new Module.Calculator();
+            const PI = Math.PI;
+
+            // Базовые операции
+            document.getElementById('add').textContent = calc.add(25, 17);
+            document.getElementById('sub').textContent = calc.subtract(100, 37);
+            document.getElementById('mul').textContent = calc.multiply(8, 12);
+            document.getElementById('div').textContent = calc.divide(144, 12).toFixed(4);
+
+            // Степень и корень
+            document.getElementById('pow').textContent = calc.power(2, 10);
+            document.getElementById('sqrt').textContent = calc.squareRoot(144).toFixed(2);
+            document.getElementById('pow2').textContent = calc.power(5, 2.5).toFixed(4);
+
+            // Тригонометрия
+            document.getElementById('sin').textContent = calc.sin(PI / 2).toFixed(6);
+            document.getElementById('cos').textContent = calc.cos(0).toFixed(6);
+            document.getElementById('tan').textContent = calc.tan(PI / 4).toFixed(6);
+
+            // Специальные функции
+            document.getElementById('fact').textContent = calc.factorial(5);
+            document.getElementById('fib').textContent = calc.fibonacci(15);
+            document.getElementById('fib20').textContent = calc.fibonacci(20);
+
+            // Память
+            calc.memoryStore(42.5);
+            calc.memoryAdd(7.5);
+            document.getElementById('mem').textContent = calc.memoryRecall();
+
+            // Приветствие
+            document.getElementById('greet').textContent = calc.greet("World");
+
+            // История
+            calc.addToHistory(100);
+            calc.addToHistory(200);
+            calc.addToHistory(300);
+            document.getElementById('output').textContent = calc.getHistory();
+
+            // Инфо
+            document.getElementById('info').textContent = calc.getInfo();
+
+            // Показываем контент
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+        };
+    </script>
+</body>
+</html>

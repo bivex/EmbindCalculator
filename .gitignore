@@ -1,0 +1,24 @@
+# Build artifacts
+*.o
+*.a
+*.bc
+
+# Emscripten generated files (optional - comment out if you want to commit them)
+# calculator.js
+# calculator.wasm
+
+# Node modules
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
